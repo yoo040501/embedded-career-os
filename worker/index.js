@@ -1,3 +1,4 @@
+import {experienceTools,listExperiences,syncExperiences,updateExperience} from './experiences.js';
 const HTML = '__EMBEDDED_HTML__';
 const OWNER_EMAIL = 'yoo040501@gmail.com';
 function authorize(req){
@@ -84,6 +85,7 @@ export async function importJobs(db,args){
 }
 const jobProperties={company:{type:'string'},role:{type:'string'},location:{type:'string'},domain:{type:'string'},posted:{type:['string','null']},deadline:{type:['string','null']},skills:{type:'array',items:{type:'string'}},duties:{type:'string'},match:{type:'string'},gaps:{type:'string'},priority:{type:'string',enum:['A+','A','A-','B+','B','C']},sourceUrl:{type:'string'},entryLevel:{type:'string'},recommendedScore:{type:'number'},publicationState:{type:'string',enum:['open','closed','unknown']},checkedAt:{type:'string'}};
 const toolList=[
+  ...experienceTools,
   {name:'career_list_jobs',description:'List the owner\'s current job recommendations, source URLs, exclusions, application status, notes and revisions. Use includeExcluded=true before research or edits to preserve exclusions. Personal use; do not share this output publicly.',annotations:{readOnlyHint:true},inputSchema:{type:'object',properties:{includeExcluded:{type:'boolean'}},additionalProperties:false}},
   {name:'career_sync_jobs',description:'Add or refresh all verified recommendations from the MCU firmware search. Use a unique runId per search run, reuse it only for an identical retry. Canonical source URL deduplicates jobs. Keeps user edits, exclusions, application status and notes. Never remove absent jobs. Include an existing job with publicationState=closed only when its source confirms closure. Requires sourceUrl and checkedAt for every job. Return/read back persisted results.',annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true},inputSchema:{type:'object',required:['runId','jobs'],properties:{runId:{type:'string'},summary:{type:'string'},jobs:{type:'array',maxItems:50,items:{type:'object',required:['company','role','sourceUrl','checkedAt'],properties:jobProperties,additionalProperties:false}}},additionalProperties:false}},
   {name:'career_update_job',description:'Edit or exclude a specific job at the user\'s request. First list jobs and use its exact id and revision. excluded=true hides the job and keeps it excluded on future search refreshes; false restores it. Research-field edits are preserved as user overrides. On conflict, re-read instead of overwriting.',annotations:{readOnlyHint:false,destructiveHint:false},inputSchema:{type:'object',required:['id','expectedRevision','patch'],properties:{id:{type:'string'},expectedRevision:{type:'integer'},patch:{type:'object',properties:{...Object.fromEntries(EDITABLE.map(k=>[k,jobProperties[k]])),status:{type:'string',enum:STATUSES},selected:{type:'boolean'},excluded:{type:'boolean'},note:{type:'string'}},additionalProperties:false}},additionalProperties:false}}
@@ -107,11 +109,13 @@ export default {async fetch(req,env){
       try{
         if(!db)fail('저장소를 사용할 수 없습니다.',503);
         const a=rpc.params?.arguments??{},name=rpc.params?.name;
-        const result=name==='career_list_jobs'?await listJobs(db,a.includeExcluded===true):name==='career_sync_jobs'?await syncJobs(db,a):name==='career_update_job'?await updateJob(db,a):fail('알 수 없는 도구입니다.');
+        const result=name==='career_list_experiences'?await listExperiences(db,a.includeExcluded===true):name==='career_sync_experiences'?await syncExperiences(db,a):name==='career_update_experience'?await updateExperience(db,a):name==='career_list_jobs'?await listJobs(db,a.includeExcluded===true):name==='career_sync_jobs'?await syncJobs(db,a):name==='career_update_job'?await updateJob(db,a):fail('알 수 없는 도구입니다.');
         return reply({content:[{type:'text',text:JSON.stringify(result)}]});
       }catch(e){return reply({content:[{type:'text',text:e.status?e.message:'저장 작업에 실패했습니다. 다시 조회한 뒤 재시도하세요.'}],isError:true});}
     }
     authorize(req);
+    if(url.pathname==='/api/experiences'&&req.method==='GET'){if(!db)fail('경험 저장소를 사용할 수 없습니다.',503);return json(await listExperiences(db,true));}
+    if(url.pathname==='/api/experiences'&&req.method==='PATCH'){if(!db)fail('경험 저장소를 사용할 수 없습니다.',503);return json(await updateExperience(db,await body(req)));}
     if(url.pathname==='/api/jobs'&&req.method==='GET'){if(!db)fail('저장소를 사용할 수 없습니다.',503);return json(await listJobs(db,true));}
     if(url.pathname==='/api/jobs'&&req.method==='PATCH')return json(await updateJob(db,await body(req)));
     if(url.pathname==='/api/import'&&req.method==='POST')return json(await importJobs(db,await body(req)));

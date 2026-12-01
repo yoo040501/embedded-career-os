@@ -105,3 +105,21 @@ test('removing embedded notes does not re-import untouched examples or discard e
   assert.equal(ui.run("Object.hasOwn(changedLegacyJobs([{...defaultJobs[0],status:'지원완료',interview:'개인 기록'}])[0],'interview')"),false);
   assert.equal(ui.run("changedLegacyJobs([{id:'manual',company:'테스트 기업',role:'FW',interview:'개인 기록'}]).length"),1);
 });
+
+test('GitHub candidates distinguish affiliations; only adopted cards join evidence and job reuse',()=>{
+  const ui=app();ui.load(jobs);
+  ui.run(`githubExperiences=[{id:'github-1',repoFullName:'team/control',ownerType:'organization',title:'팀 제어',summary:'프로젝트 설명',contribution:'담당 범위 확인',tags:['C'],context:'제어',sources:[{url:'https://github.com/team/control',label:'원문'}],checkedAt:'2026-12-01',contributionStatus:'needs_review',disposition:'candidate',note:'',caveats:''},{id:'github-2',repoFullName:'me/linux',ownerType:'personal',title:'Linux 도구',summary:'내 도구',contribution:'내 작업',tags:['Linux'],context:'Linux',sources:[],checkedAt:'2026-12-01',contributionStatus:'needs_review',disposition:'accepted',note:'',caveats:''}];experienceLoaded=true;renderEvidence();`);
+  assert.match(ui.element('github-experience-list').innerHTML,/팀 제어/);
+  assert.match(ui.element('github-experience-list').innerHTML,/추가 확인 필요/);
+  assert.doesNotMatch(ui.element('evidence-list').innerHTML,/팀 제어/);
+  assert.match(ui.element('evidence-list').innerHTML,/Linux 도구/);
+  ui.run("githubExperiences[0].disposition='accepted';renderEvidence()");
+  assert.match(ui.element('evidence-list').innerHTML,/팀 제어/);
+  assert.match(ui.element('reuse-board').innerHTML,/팀 제어/);
+  ui.run("githubExperiences[0].disposition='excluded';renderEvidence()");
+  assert.doesNotMatch(ui.element('evidence-list').innerHTML,/팀 제어/);
+  assert.doesNotMatch(ui.element('reuse-board').innerHTML,/팀 제어/);
+  ui.element('experience-state').value='all';ui.element('experience-scope').value='personal';ui.run('renderGithubExperiences()');
+  assert.doesNotMatch(ui.element('github-experience-list').innerHTML,/팀 제어/);
+  assert.match(ui.element('github-experience-list').innerHTML,/Linux 도구/);
+});
