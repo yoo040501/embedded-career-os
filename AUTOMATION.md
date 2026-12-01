@@ -4,6 +4,10 @@
 
 사이트: https://embedded-career-os.zanybench128.chatgpt.site
 
+설치된 개인 플러그인: `plugin_asdk_app_sites_959fd30c7dd48191a036d91fa72bca09` (Embedded Career OS)
+
+연결 상태: 플러그인 설치는 확인했지만 작성 중인 대화에는 신규 도구가 아직 노출되지 않아 실제 클라우드 쓰기/읽기 검증과 기존 예약 작업의 프롬프트 갱신은 보류 중이다. 새 대화에서 도구를 확인하고 아래 절차를 검증한 뒤 기존 작업을 변경한다.
+
 기존 채용탐색 작업: `6aaf595a4c7c8191a34078036ebdb0e3`
 
 일정: 월·수·금 오전 9시, Asia/Seoul. 기존 작업을 재사용하며 중복 작업을 만들지 않는다.
