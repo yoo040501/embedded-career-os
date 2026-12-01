@@ -84,3 +84,24 @@ test('changed requirements reset only changed preparation items and escape impor
   assert.doesNotMatch(ui.element('company-grid').innerHTML,/<img|href="javascript:/);
   assert.match(ui.element('company-grid').innerHTML,/&lt;img/);
 });
+
+test('public defaults contain no personal notes while existing browser notes remain intact',()=>{
+  const fresh=app();
+  assert.equal(fresh.run('defaultCompanies.every(c=>!c.note)&&defaultJobs.every(j=>!j.interview&&!j.note)'),true);
+  const legacyJob={...jobs[0],interview:'비공개 준비 기록'};
+  const ui=app({jobs:[legacyJob],notes:{'기업 A':'직접 작성한 메모'},companies:[{id:'saved-a',name:'기업 A',note:'개인 비교 기록'}]});
+  ui.load(jobs);
+  assert.equal(ui.run("state.notes['기업 A']"),'직접 작성한 메모\n\n비공개 준비 기록');
+  assert.match(ui.element('company-grid').innerHTML,/개인 비교 기록/);
+  assert.match(ui.element('interview-note').value,/직접 작성한 메모/);
+  ui.run('preserveLegacyInterviewNotes({...state,jobs:fixture})');
+  assert.equal(ui.run("state.notes['기업 A']"),'직접 작성한 메모\n\n비공개 준비 기록');
+});
+
+test('removing embedded notes does not re-import untouched examples or discard edited jobs',()=>{
+  const ui=app();
+  assert.equal(ui.run("changedLegacyJobs(defaultJobs.map(j=>({...j,interview:'브라우저 안의 개인 기록'}))).length"),0);
+  assert.equal(ui.run("changedLegacyJobs([{...defaultJobs[0],status:'지원완료',interview:'개인 기록'}]).length"),1);
+  assert.equal(ui.run("Object.hasOwn(changedLegacyJobs([{...defaultJobs[0],status:'지원완료',interview:'개인 기록'}])[0],'interview')"),false);
+  assert.equal(ui.run("changedLegacyJobs([{id:'manual',company:'테스트 기업',role:'FW',interview:'개인 기록'}]).length"),1);
+});
