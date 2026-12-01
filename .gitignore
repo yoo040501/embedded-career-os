@@ -1,19 +1,14 @@
-# Local secrets and environment
+node_modules/
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-
-# Dependencies, logs and editor/OS files
-node_modules/
-*.log
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Local tooling and deploy archives
+.dev.vars*
 .sites-runtime/
 .sites-checkout*/
+.wrangler/
+*.log
 *.tar.gz
+dist/server/
+dist/.openai/
+.DS_Store
+Thumbs.db
