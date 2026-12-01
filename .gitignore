@@ -1,0 +1,19 @@
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies, logs and editor/OS files
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tooling and deploy archives
+.sites-runtime/
+.sites-checkout*/
+*.tar.gz

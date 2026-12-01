@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="C·STM32 중심 임베디드 취업 준비를 관리하는 커리어 대시보드" />
+  <title>Embedded Career OS</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --bg-soft: #0d192a;
+      --panel: #101f32;
+      --panel-2: #13263d;
+      --panel-3: #172d46;
+      --line: rgba(147, 182, 211, .16);
+      --text: #edf4fb;
+      --muted: #8fa6bc;
+      --faint: #617b94;
+      --cyan: #65d6d0;
+      --cyan-soft: rgba(101, 214, 208, .13);
+      --orange: #ffb66d;
+      --orange-soft: rgba(255, 182, 109, .14);
+      --red: #ff7f8b;
+      --green: #8bd9a5;
+      --yellow: #ffd982;
+      --shadow: 0 24px 50px rgba(0, 0, 0, .25);
+      --radius: 18px;
+      --radius-sm: 12px;
+      font-family: Inter, Pretendard, "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body { margin: 0; min-width: 320px; color: var(--text); background: radial-gradient(circle at 80% 0%, rgba(55, 105, 139, .14), transparent 34rem), var(--bg); font-size: 15px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 26px 16px 18px; border-right: 1px solid var(--line); background: rgba(8, 17, 31, .84); backdrop-filter: blur(18px); z-index: 5; }
+    .brand { display: flex; gap: 12px; align-items: center; padding: 0 12px 24px; }
+    .brand-mark { width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid rgba(101, 214, 208, .6); border-radius: 12px; color: var(--cyan); background: var(--cyan-soft); font-size: 18px; font-weight: 800; }
+    .brand strong { display: block; font-size: 15px; letter-spacing: -.02em; }
+    .brand span { display: block; margin-top: 3px; color: var(--faint); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .nav-label { padding: 0 12px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; margin-top: 9px; }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 12px; border: 1px solid transparent; border-radius: 11px; color: var(--muted); background: transparent; text-align: left; transition: .18s ease; }
+    .nav-btn:hover, .nav-btn.active { color: var(--text); border-color: var(--line); background: var(--panel); }
+    .nav-btn.active { box-shadow: inset 3px 0 0 var(--cyan); }
+    .nav-icon { width: 20px; text-align: center; color: var(--cyan); font-size: 15px; }
+    .sidebar-bottom { position: absolute; left: 16px; right: 16px; bottom: 18px; }
+    .profile-card { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, rgba(19, 38, 61, .95), rgba(13, 25, 42, .94)); }
+    .profile-card .eyebrow { color: var(--cyan); }
+    .profile-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .main { min-width: 0; padding: 26px 36px 54px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+    .topbar-copy h1 { margin: 0; font-size: clamp(23px, 3vw, 32px); letter-spacing: -.045em; }
+    .topbar-copy p { margin: 7px 0 0; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .search { width: min(250px, 31vw); display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(13, 25, 42, .78); }
+    .search span { color: var(--faint); }
+    .search input { min-width: 0; width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; }
+    .search input::placeholder { color: var(--faint); }
+    .icon-btn, .ghost-btn, .primary-btn, .small-btn { border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--panel); transition: .18s ease; }
+    .icon-btn { width: 40px; height: 40px; }
+    .icon-btn:hover, .ghost-btn:hover, .small-btn:hover { border-color: rgba(101, 214, 208, .42); background: var(--panel-2); }
+    .primary-btn { padding: 10px 14px; border-color: rgba(101, 214, 208, .45); color: #07151d; background: var(--cyan); font-weight: 800; }
+    .primary-btn:hover { background: #86e5df; }
+    .ghost-btn { padding: 10px 13px; color: var(--muted); }
+    .small-btn { padding: 7px 10px; color: var(--muted); font-size: 12px; }
+    .page { display: none; animation: rise .22s ease both; }
+    .page.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { color: var(--orange); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 18px; margin-bottom: 18px; }
+    .hero-card { min-height: 224px; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(125deg, rgba(22, 50, 73, .98), rgba(12, 27, 44, .96) 70%); overflow: hidden; position: relative; box-shadow: var(--shadow); }
+    .hero-card::after { content: ""; position: absolute; width: 260px; height: 260px; right: -75px; bottom: -120px; border: 1px solid rgba(101, 214, 208, .15); border-radius: 50%; box-shadow: 0 0 0 25px rgba(101, 214, 208, .04), 0 0 0 52px rgba(101, 214, 208, .035); }
+    .hero-card h2 { max-width: 620px; margin: 12px 0 9px; font-size: clamp(26px, 4vw, 42px); line-height: 1.08; letter-spacing: -.055em; }
+    .hero-card p { max-width: 630px; margin: 0; color: #b7c9d8; line-height: 1.65; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+    .focus-card { padding: 22px; border: 1px solid rgba(255, 182, 109, .27); border-radius: var(--radius); background: linear-gradient(150deg, rgba(76, 55, 40, .63), rgba(22, 36, 51, .96)); }
+    .focus-card h3 { margin: 10px 0 8px; font-size: 19px; letter-spacing: -.03em; }
+    .focus-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .focus-row { display: flex; justify-content: space-between; align-items: end; margin-top: 22px; }
+    .focus-score { color: var(--orange); font-size: 32px; font-weight: 800; letter-spacing: -.06em; }
+    .score-caption { color: var(--muted); font-size: 12px; }
+    .progress { height: 7px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.08); }
+    .progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--orange), #ffd98d); }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .metric { padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(16, 31, 50, .77); }
+    .metric-label { color: var(--muted); font-size: 12px; }
+    .metric-value { margin: 8px 0 3px; font-size: 29px; font-weight: 800; letter-spacing: -.06em; }
+    .metric-note { color: var(--faint); font-size: 12px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 26px 0 13px; }
+    .section-head h2 { margin: 0; font-size: 19px; letter-spacing: -.035em; }
+    .section-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .section-head .head-actions { display: flex; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+    .panel { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(13, 25, 42, .83); overflow: hidden; }
+    .panel-pad { padding: 20px; }
+    .panel-title { display: flex; justify-content: space-between; gap: 10px; align-items: start; margin-bottom: 17px; }
+    .panel-title h3 { margin: 0; font-size: 15px; }
+    .panel-title p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .mini-list { display: grid; gap: 10px; }
+    .mini-item { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 10px; border: 1px solid transparent; border-radius: 13px; background: rgba(23, 45, 70, .54); }
+    .mini-item:hover { border-color: var(--line); }
+    .company-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(101,214,208,.2); border-radius: 11px; color: var(--cyan); background: rgba(101,214,208,.08); font-weight: 800; font-size: 12px; }
+    .mini-item strong { display: block; font-size: 13px; }
+    .mini-item span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .mini-right { text-align: right; }
+    .score { color: var(--cyan); font-weight: 800; }
+    .deadline { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .deadline.hot { color: var(--orange); }
+    .bar-row { display: grid; grid-template-columns: 95px 1fr 35px; gap: 10px; align-items: center; margin: 15px 0; }
+    .bar-row label { color: var(--muted); font-size: 12px; }
+    .bar-row .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .bar-row .bar span { display: block; height: 100%; border-radius: inherit; background: var(--cyan); }
+    .bar-row b { color: var(--text); font-size: 12px; text-align: right; }
+    .notice { display: flex; gap: 12px; padding: 14px; border: 1px solid rgba(255, 182, 109, .25); border-radius: 14px; background: var(--orange-soft); }
+    .notice-icon { color: var(--orange); font-size: 18px; }
+    .notice strong { display: block; font-size: 13px; }
+    .notice p { margin: 4px 0 0; color: #cdbda9; font-size: 12px; line-height: 1.5; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(13, 25, 42, .72); }
+    .filter-select, .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: var(--panel-2); outline: none; }
+    .filter-select { width: auto; min-width: 135px; padding: 9px 11px; }
+    .field input, .field select, .field textarea { padding: 10px 11px; }
+    .field textarea { min-height: 100px; resize: vertical; }
+    select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 30px !important; }
+    option { color: var(--text); background: var(--panel-2); }
+    .job-list { display: grid; gap: 11px; margin-top: 15px; }
+    .job-card { display: grid; grid-template-columns: minmax(0,1fr) 230px; gap: 18px; padding: 19px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(145deg, rgba(16,31,50,.95), rgba(13,25,42,.85)); transition: .18s ease; }
+    .job-card:hover { border-color: rgba(101,214,208,.34); transform: translateY(-1px); }
+    .job-top { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .job-top strong { font-size: 16px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.07); font-size: 11px; font-weight: 700; }
+    .badge.cyan { color: var(--cyan); background: var(--cyan-soft); }
+    .badge.orange { color: var(--orange); background: var(--orange-soft); }
+    .badge.red { color: var(--red); background: rgba(255,127,139,.12); }
+    .job-role { margin: 7px 0 11px; color: #c4d4e2; font-size: 14px; }
+    .job-meta { display: flex; flex-wrap: wrap; gap: 8px 15px; color: var(--muted); font-size: 12px; }
+    .job-meta span { display: inline-flex; gap: 5px; align-items: center; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .tech-tag { padding: 5px 8px; border: 1px solid rgba(101,214,208,.16); border-radius: 7px; color: #9adcd8; background: rgba(101,214,208,.06); font-size: 11px; }
+    .job-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+    .summary-cell { padding: 10px; border-radius: 10px; background: rgba(255,255,255,.035); }
+    .summary-cell label { display: block; margin-bottom: 5px; color: var(--faint); font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    .summary-cell p { margin: 0; color: #b7c9d8; font-size: 12px; line-height: 1.5; }
+    .job-side { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 12px; padding-left: 16px; border-left: 1px solid var(--line); }
+    .fit-box { display: flex; align-items: center; gap: 10px; }
+    .fit-ring { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--cyan) calc(var(--score) * 1%), rgba(255,255,255,.08) 0); position: relative; }
+    .fit-ring::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--panel); }
+    .fit-ring b { position: relative; z-index: 1; color: var(--text); font-size: 15px; }
+    .fit-copy b { display: block; font-size: 13px; }
+    .fit-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .priority { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .priority b { color: var(--orange); }
+    .job-actions { display: flex; gap: 8px; }
+    .job-actions button { flex: 1; }
+    .status-select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: rgba(255,255,255,.04); font-size: 12px; }
+    .comparison-table { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { color: var(--faint); background: rgba(255,255,255,.035); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    td { color: #c2d1dd; }
+    .company-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .company-card { padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(16,31,50,.82); }
+    .company-card.selected { border-color: rgba(101,214,208,.55); box-shadow: 0 0 0 1px rgba(101,214,208,.12); }
+    .company-card header { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+    .company-card h3 { margin: 0; font-size: 15px; }
+    .company-card .company-type { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .compare-check { color: var(--cyan); font-size: 12px; }
+    .company-card p { min-height: 44px; margin: 15px 0; color: #aebfce; font-size: 12px; line-height: 1.55; }
+    .company-stats { display: grid; grid-template-columns: repeat(2,1fr); gap: 7px; }
+    .company-stat { padding: 9px; border-radius: 9px; background: rgba(255,255,255,.035); }
+    .company-stat span, .company-stat b { display: block; }
+    .company-stat span { color: var(--faint); font-size: 10px; }
+    .company-stat b { margin-top: 4px; font-size: 13px; }
+    .company-note { width: 100%; min-height: 58px; margin-top: 11px; padding: 8px; border: 1px solid transparent; border-radius: 9px; color: var(--muted); background: rgba(255,255,255,.035); resize: vertical; font-size: 11px; }
+    .company-note:focus { outline: none; border-color: var(--cyan); }
+    .evidence-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 17px; }
+    .evidence-list { display: grid; gap: 10px; }
+    .evidence-item { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: rgba(16,31,50,.75); }
+    .evidence-item header { display: flex; justify-content: space-between; gap: 10px; }
+    .evidence-item h3 { margin: 0; font-size: 14px; }
+    .evidence-item p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .evidence-link { display: inline-block; margin-top: 10px; color: var(--cyan); font-size: 11px; }
+    .learning-row { display: grid; grid-template-columns: 1.3fr .7fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .learning-row:last-child { border-bottom: 0; }
+    .learning-row strong { display: block; font-size: 13px; }
+    .learning-row span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .level { color: var(--orange); font-size: 12px; }
+    .check-list { display: grid; gap: 8px; }
+    .check-item { display: flex; gap: 10px; align-items: start; padding: 11px 12px; border-radius: 11px; background: rgba(255,255,255,.035); }
+    .check-item input { margin-top: 3px; accent-color: var(--cyan); }
+    .check-item label { color: #c3d1dc; font-size: 12px; line-height: 1.45; }
+    .check-item.done label { color: var(--faint); text-decoration: line-through; }
+    .note-area { width: 100%; min-height: 160px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: rgba(255,255,255,.035); line-height: 1.6; resize: vertical; }
+    .note-area:focus, .field input:focus, .field select:focus, .field textarea:focus, .filter-select:focus { outline: none; border-color: rgba(101,214,208,.62); box-shadow: 0 0 0 3px rgba(101,214,208,.08); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 20; place-items: center; padding: 20px; background: rgba(2,7,14,.72); backdrop-filter: blur(7px); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(680px, 100%); max-height: min(780px, 92vh); overflow: auto; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: #102137; box-shadow: var(--shadow); }
+    .modal header { display: flex; justify-content: space-between; gap: 15px; align-items: start; margin-bottom: 18px; }
+    .modal h2 { margin: 0; font-size: 21px; letter-spacing: -.04em; }
+    .modal header p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .modal-close { border: 0; color: var(--muted); background: transparent; font-size: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 11px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .toast { position: fixed; right: 24px; bottom: 22px; z-index: 30; display: none; max-width: 330px; padding: 12px 15px; border: 1px solid rgba(101,214,208,.38); border-radius: 11px; color: var(--text); background: #16334a; box-shadow: var(--shadow); font-size: 13px; }
+    .toast.show { display: block; animation: rise .2s ease both; }
+    .empty { padding: 34px 15px; color: var(--muted); text-align: center; }
+    .muted { color: var(--muted); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 1150px) { .main { padding: 24px; } .hero, .grid-2, .evidence-grid { grid-template-columns: 1fr; } .company-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 820px) { .app-shell { display: block; } .sidebar { position: sticky; height: auto; padding: 13px 14px; border-right: 0; border-bottom: 1px solid var(--line); } .brand { padding: 0 4px 12px; } .sidebar-bottom { display: none; } .nav-label { display: none; } .nav { display: flex; overflow: auto; margin: 0; padding-bottom: 2px; } .nav-btn { width: auto; flex: 0 0 auto; padding: 9px 10px; } .nav-btn.active { box-shadow: inset 0 -3px 0 var(--cyan); } .main { padding: 22px 15px 40px; } .topbar { align-items: flex-start; flex-direction: column; } .topbar-actions { width: 100%; } .search { width: 100%; } .metrics { grid-template-columns: repeat(2,1fr); } .job-card { grid-template-columns: 1fr; } .job-side { padding: 14px 0 0; border-top: 1px solid var(--line); border-left: 0; } .company-grid, .two-col { grid-template-columns: 1fr; } }
+    @media (max-width: 500px) { .hero-card, .focus-card, .panel-pad { padding: 17px; } .hero-card h2 { font-size: 28px; } .metrics { gap: 8px; } .metric { padding: 13px; } .metric-value { font-size: 24px; } .form-grid { grid-template-columns: 1fr; } .field.full { grid-column: auto; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">µC</div>
+        <div><strong>Embedded Career OS</strong><span>Firmware track / 2026</span></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="주요 메뉴">
+        <button class="nav-btn active" data-page="overview"><span class="nav-icon">◈</span>대시보드</button>
+        <button class="nav-btn" data-page="opportunities"><span class="nav-icon">⌁</span>채용 공고</button>
+        <button class="nav-btn" data-page="companies"><span class="nav-icon">▦</span>기업 비교</button>
+        <button class="nav-btn" data-page="evidence"><span class="nav-icon">◌</span>경험·증거</button>
+        <button class="nav-btn" data-page="learning"><span class="nav-icon">◒</span>학습 랩</button>
+        <button class="nav-btn" data-page="interview"><span class="nav-icon">◎</span>면접 준비</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile-card"><div class="eyebrow">Target profile</div><strong>MCU Firmware / Embedded SW</strong><p>STM32F407/F429 · C/C++ · 모터 제어 · 통신 · RTOS 확장</p></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-copy"><div class="eyebrow">Career command center</div><h1 id="page-title">오늘의 지원 전략</h1><p id="page-subtitle">적합도가 높은 공고부터 확인하고, 프로젝트 증거를 바로 연결하세요.</p></div>
+        <div class="topbar-actions"><label class="search"><span>⌕</span><span class="sr-only">전체 검색</span><input id="global-search" type="search" placeholder="공고·회사·기술 검색" /></label><button class="icon-btn" id="reset-demo" title="샘플 데이터 복원">↺</button><button class="primary-btn" id="add-job">공고 추가</button></div>
+      </header>
+
+      <section class="page active" id="page-overview">
+        <div class="hero">
+          <div class="hero-card"><div class="eyebrow">Priority lane · 01</div><h2>C와 STM32를 중심으로, 실제 제어 경험이 보이는 자리부터.</h2><p>정찰로봇의 PWM·Encoder·PID·UART 경험을 산업 자동화·모션제어·전장·BMS 공고에 맞춰 재활용하고, Linux·Zephyr·FreeRTOS 확장 포인트까지 한 흐름으로 관리합니다.</p><div class="hero-actions"><button class="primary-btn" data-go="opportunities">우선 공고 보기</button><button class="ghost-btn" data-go="evidence">증거 라이브러리 열기</button></div></div>
+          <div class="focus-card"><div class="eyebrow">This week</div><h3>마감 전 집중할 3건</h3><p>적합도 80점 이상이면서 7일 안에 마감되는 공고를 우선 표시합니다.</p><div class="focus-row"><div><div class="focus-score" id="focus-count">3</div><div class="score-caption">closing soon</div></div><div style="width:48%"><div class="score-caption">지원 준비도 72%</div><div class="progress"><span style="width:72%"></span></div></div></div></div>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <div class="section-head"><div><h2>최근 공고 × 저장한 공고</h2><p>새 공고와 이미 검토 중인 공고를 같은 기준으로 비교합니다.</p></div><div class="head-actions"><button class="small-btn" data-go="opportunities">전체 목록</button></div></div>
+        <div class="grid-2"><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>지원 우선순위 큐</h3><p>적합도와 마감일을 함께 반영한 추천 순서</p></div><span class="badge cyan">LIVE</span></div><div class="mini-list" id="priority-list"></div></div></div><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>기술 적합도 스냅샷</h3><p>내 경험과 목표 공고에서 반복되는 키워드</p></div><span class="badge">기준 12개</span></div><div id="skill-bars"></div><div class="notice"><div class="notice-icon">!</div><div><strong>다음 보완 포인트</strong><p>UART 프레임 파서·링버퍼 단위 테스트를 끝내면 통신 역량을 설명하는 근거가 더 단단해집니다.</p></div></div></div></div></div>
+        <div class="section-head"><div><h2>이번 주 액션</h2><p>지원 준비를 멈추지 않게 만드는 작은 다음 단계</p></div></div>
+        <div class="grid-2"><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>마감 임박</h3><p>7일 이내 마감, 아직 지원완료가 아닌 공고</p></div><span class="badge orange">ACTION</span></div><div class="mini-list" id="deadline-list"></div></div></div><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>재사용할 경험</h3><p>지원서와 면접 답변에 연결할 증거 카드</p></div><button class="small-btn" data-go="evidence">관리</button></div><div class="mini-list" id="evidence-mini"></div></div></div></div>
+      </section>
+
+      <section class="page" id="page-opportunities">
+        <div class="section-head"><div><h2>채용 공고</h2><p>대한민국 신입·주니어 MCU 임베디드 펌웨어 중심의 트래커입니다. 샘플 공고는 직접 수정·추가할 수 있습니다.</p></div><div class="head-actions"><button class="ghost-btn" id="toggle-deadline">마감 임박만</button><button class="primary-btn" id="add-job-2">공고 추가</button></div></div>
+        <div class="filters"><label class="search" style="flex:1;min-width:210px"><span>⌕</span><input id="job-search" type="search" placeholder="회사, 직무, 기술, 지역 검색" /></label><select class="filter-select" id="status-filter"><option value="all">모든 상태</option><option value="관심">관심</option><option value="지원예정">지원예정</option><option value="지원완료">지원완료</option><option value="보류">보류</option><option value="마감">마감</option></select><select class="filter-select" id="domain-filter"><option value="all">모든 분야</option><option value="모션제어">모션제어</option><option value="전장">전장</option><option value="BMS">BMS</option><option value="산업 자동화">산업 자동화</option><option value="Embedded Linux">Embedded Linux</option></select><select class="filter-select" id="sort-filter"><option value="fit">적합도 높은 순</option><option value="deadline">마감 임박 순</option><option value="recent">최근 게시 순</option><option value="priority">우선순위 순</option></select></div>
+        <div id="job-list" class="job-list"></div>
+      </section>
+
+      <section class="page" id="page-companies">
+        <div class="section-head"><div><h2>기업 비교</h2><p>기존에 검토한 기업을 따로 모아, 직무 방향과 재지원 판단을 비교합니다.</p></div><div class="head-actions"><button class="ghost-btn" id="clear-company-compare">비교 초기화</button></div></div>
+        <div class="notice" style="margin-bottom:16px"><div class="notice-icon">⌘</div><div><strong>비교 사용법</strong><p>카드 오른쪽의 비교 선택을 누르면 아래 비교 테이블에 최대 3개 기업을 고정합니다. 기업별 준비 메모를 남길 수 있습니다.</p></div></div>
+        <div id="company-grid" class="company-grid"></div>
+        <div class="section-head"><div><h2>선택 기업 비교</h2><p>직무 적합도·기술 확장성·지원 상태를 한눈에 봅니다.</p></div></div><div class="comparison-table"><table><thead><tr><th>기업</th><th>핵심 직무</th><th>분야</th><th>내 적합도</th><th>확장성</th><th>지원 상태</th></tr></thead><tbody id="company-compare-table"></tbody></table></div>
+      </section>
+
+      <section class="page" id="page-evidence">
+        <div class="section-head"><div><h2>경험·증거 라이브러리</h2><p>공고별로 재활용할 수 있는 프로젝트 근거를 분리해 관리합니다.</p></div><button class="primary-btn" id="open-evidence-modal">증거 카드 추가</button></div>
+        <div class="evidence-grid"><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>내 경험 카드</h3><p>지원서·면접에서 바로 꺼내 쓸 핵심 근거</p></div><span class="badge cyan" id="evidence-count">4 cards</span></div><div id="evidence-list" class="evidence-list"></div></div></div><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>공고별 재활용 보드</h3><p>선택한 공고에 연결된 증거를 확인합니다.</p></div></div><label class="field"><span class="sr-only">공고 선택</span><select id="evidence-job-select"></select></label><div id="reuse-board" style="margin-top:14px"></div></div></div></div>
+      </section>
+
+      <section class="page" id="page-learning">
+        <div class="section-head"><div><h2>학습 랩</h2><p>기술별 부족한 부분과 별도 보완 프로젝트를 진행 상태로 추적합니다.</p></div><button class="primary-btn" id="add-learning">학습 항목 추가</button></div>
+        <div class="two-col"><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>부족 기술 목록</h3><p>공고에서 자주 요구되지만 설명 근거가 약한 영역</p></div><span class="badge orange">5 focus areas</span></div><div id="learning-list"></div></div></div><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>보완 프로젝트</h3><p>UART 프레임 파서·링버퍼·단위 테스트 계획</p></div><span class="badge cyan">SPRINT</span></div><div id="project-plan"></div></div></div></div>
+      </section>
+
+      <section class="page" id="page-interview">
+        <div class="section-head"><div><h2>면접 준비</h2><p>지원 기업을 고르면 질문 체크리스트와 메모를 한곳에서 이어갑니다.</p></div><select class="filter-select" id="interview-company-select"></select></div>
+        <div class="two-col"><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3>예상 질문 체크리스트</h3><p>30초 답변부터 프로젝트 딥다이브까지</p></div><span class="badge" id="check-progress">0 / 8</span></div><div class="check-list" id="check-list"></div></div></div><div class="panel"><div class="panel-pad"><div class="panel-title"><div><h3 id="interview-note-title">면접 메모</h3><p>회사별로 저장되는 준비 메모</p></div><span class="badge orange">PRIVATE</span></div><textarea class="note-area" id="interview-note" placeholder="지원 동기, 프로젝트 답변, 보완한 기술, 면접에서 확인할 질문..."></textarea><div class="modal-actions" style="margin-top:10px"><button class="primary-btn" id="save-interview-note">메모 저장</button></div></div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="job-modal"><div class="modal"><header><div><h2>새 공고 추가</h2><p>공고를 저장하면 적합도는 입력한 기술과 목표 직무 기준으로 자동 계산됩니다.</p></div><button class="modal-close" data-close="job-modal">×</button></header><form id="job-form"><div class="form-grid"><div class="field"><label>회사명</label><input name="company" required placeholder="예: 모션테크" /></div><div class="field"><label>직무</label><input name="role" required placeholder="예: STM32 모터제어 펌웨어" /></div><div class="field"><label>지역</label><input name="location" placeholder="서울 / 경기" /></div><div class="field"><label>분야</label><select name="domain"><option>모션제어</option><option>산업 자동화</option><option>전장</option><option>BMS</option><option>Embedded Linux</option></select></div><div class="field"><label>게시일</label><input name="posted" type="date" /></div><div class="field"><label>마감일</label><input name="deadline" type="date" /></div><div class="field full"><label>요구 기술 <span class="muted">쉼표로 입력</span></label><input name="skills" placeholder="C, STM32, PWM, UART, FreeRTOS" /></div><div class="field full"><label>주요 업무</label><textarea name="duties" placeholder="핵심 업무를 간단히 기록"></textarea></div><div class="field"><label>내 경험과 맞는 점</label><textarea name="match" placeholder="정찰로봇 PWM·PID 경험"></textarea></div><div class="field"><label>보완이 필요한 기술</label><textarea name="gaps" placeholder="CAN, AUTOSAR 등"></textarea></div></div><div class="modal-actions"><button type="button" class="ghost-btn" data-close="job-modal">취소</button><button class="primary-btn">저장하고 목록 보기</button></div></form></div></div>
+  <div class="modal-backdrop" id="evidence-modal"><div class="modal"><header><div><h2>증거 카드 추가</h2><p>프로젝트의 행동·기술·결과를 한 문장 근거로 남겨보세요.</p></div><button class="modal-close" data-close="evidence-modal">×</button></header><form id="evidence-form"><div class="form-grid"><div class="field full"><label>카드 제목</label><input name="title" required placeholder="예: 링버퍼 기반 UART 수신 안정화" /></div><div class="field full"><label>근거 요약</label><textarea name="summary" required placeholder="무엇을 구현했고, 어떤 문제를 어떻게 확인했는지"></textarea></div><div class="field"><label>기술 태그</label><input name="tags" placeholder="UART, C, 테스트" /></div><div class="field"><label>활용 문맥</label><input name="context" placeholder="BMS / 모션제어 / 전장" /></div></div><div class="modal-actions"><button type="button" class="ghost-btn" data-close="evidence-modal">취소</button><button class="primary-btn">증거 라이브러리에 추가</button></div></form></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'embedded-career-os-state-v1';
+    const today = new Date('2026-11-30T00:00:00');
+    const skills = ['C/C++','STM32','PWM','Encoder','PID','UART','SPI','I2C','FreeRTOS','Embedded Linux','TCP/IP','Zephyr'];
+    const defaultJobs = [
+      {id:'job-pastek', company:'파스텍', role:'모션제어기 펌웨어 개발', location:'경기 성남', domain:'모션제어', posted:'2026-11-26', updated:'2026-11-28', deadline:'2026-12-10', skills:['C','STM32','PWM','Encoder','PID','UART','FreeRTOS'], duties:'모터 드라이버 제어 로직, 위치·속도 제어, 통신 프로토콜 구현 및 디버깅', match:'STM32F429 정찰로봇에서 PWM·Encoder·PID·UART를 직접 통합한 경험', gaps:'모션 제어기 양산 디버깅, CANopen', status:'관심', priority:'A+', selected:true},
+      {id:'job-kntc', company:'케이티앤씨', role:'보안·드론 카메라 제어 FW', location:'서울 금천', domain:'전장', posted:'2026-11-25', updated:'2026-11-27', deadline:'2026-12-08', skills:['C','STM32','UART','SPI','I2C','Embedded Linux'], duties:'카메라 제어 보드 펌웨어와 주변장치 인터페이스, 영상 장비 연동', match:'라즈베리파이 멀티카메라 연동과 UART 기반 원격 제어 경험', gaps:'보안 부트, 영상 인터페이스', status:'지원예정', priority:'A', selected:true},
+      {id:'job-intech', company:'인텍에프에이', role:'전력전자·ESS 제어 펌웨어', location:'경기 안양', domain:'산업 자동화', posted:'2026-11-22', updated:'2026-11-24', deadline:'2026-12-15', skills:['C','STM32','ADC','PWM','UART','FreeRTOS'], duties:'전력 변환 장치 제어, 보호 로직, 상태 모니터링 및 통신', match:'MCU 주변장치 설정과 PWM 출력, 폐루프 모터 제어 경험', gaps:'전력전자 보호 시퀀스, ADC 정밀 측정', status:'관심', priority:'A', selected:true},
+      {id:'job-pmgrow', company:'피엠그로우', role:'BMS Firmware Engineer', location:'경기 성남', domain:'BMS', posted:'2026-11-20', updated:'2026-11-23', deadline:'2026-12-05', skills:['C','STM32','SPI','I2C','UART','FreeRTOS'], duties:'배터리 관리 시스템 상태 제어, 진단 통신, 충·방전 보호 로직', match:'STM32 기반 주변장치·통신 구현 및 오류 조건을 고려한 제어 경험', gaps:'CAN, 배터리 SOC/SOH, 기능안전', status:'지원예정', priority:'A+', selected:true},
+      {id:'job-ccode', company:'씨코드', role:'Automotive Embedded SW', location:'서울 강남', domain:'전장', posted:'2026-11-18', updated:'2026-11-21', deadline:'2026-12-03', skills:['C','C++','Embedded Linux','TCP/IP','FreeRTOS'], duties:'차량용 임베디드 SW 개발 및 테스트 환경 연동, 요구사항 기반 검증', match:'42서울 minishell·IRC 서버로 C/Linux/TCP-IP를 다룬 경험', gaps:'AUTOSAR, CAN, 차량 SW 프로세스', status:'보류', priority:'B+', selected:true, interview:''},
+      {id:'job-mxon', company:'MXON', role:'Embedded Linux·Zephyr 개발', location:'서울 마포', domain:'Embedded Linux', posted:'2026-11-24', updated:'2026-11-25', deadline:'2026-12-18', skills:['C','C++','Embedded Linux','Zephyr','TCP/IP'], duties:'임베디드 Linux/Zephyr 기반 디바이스 SW, 보드 포팅 및 통신 모듈', match:'42서울 Linux 시스템 프로그래밍과 TCP/IP 프로젝트 경험', gaps:'Device Tree, Yocto, Zephyr RTOS 실습', status:'관심', priority:'B+', selected:false},
+      {id:'job-vctech', company:'브이씨텍', role:'철도·전기차 제어 FW', location:'경기 수원', domain:'전장', posted:'2026-11-21', updated:'2026-11-22', deadline:'2026-12-12', skills:['C','STM32','PWM','Encoder','UART','FreeRTOS'], duties:'철도·전기차 구동 제어, 통신 및 상태 진단 펌웨어', match:'모터 속도·위치 제어와 UART 통신, 하드웨어 배선 정리 경험', gaps:'CAN, 철도/자동차 기능안전, 정적 분석', status:'관심', priority:'A-', selected:false},
+      {id:'job-eroot', company:'에이루트', role:'프린터 제어 펌웨어', location:'서울 구로', domain:'산업 자동화', posted:'2026-11-19', updated:'2026-11-20', deadline:'2026-12-07', skills:['C','STM32','PWM','Encoder','UART'], duties:'프린터 구동부 제어, 센서 입력과 모터 위치 제어, 유지보수', match:'EV3 로봇 대회와 정찰로봇에서 센서·모터 동작을 제한 조건 안에서 구현', gaps:'프린터 메커니즘, 양산 테스트 자동화', status:'관심', priority:'B', selected:false}
+    ];
+    const defaultEvidence = [
+      {id:'ev-robot', title:'STM32F429 정찰로봇 제어 통합', summary:'PWM으로 모터 속도를 제어하고 Encoder 위치값을 읽어 PID 폐루프를 구성했다. UART로 Raspberry Pi와 연결해 원격 제어까지 통합했다.', tags:['STM32','PWM','Encoder','PID','UART'], context:'모션제어·전장'},
+      {id:'ev-42', title:'42서울 C·Linux·TCP/IP 프로젝트', summary:'minishell, philosophers, IRC 서버를 구현하며 프로세스·동시성·소켓 통신·파싱과 예외 처리를 경험했다.', tags:['C','Linux','TCP/IP'], context:'Embedded Linux·전장'},
+      {id:'ev-b21', title:'Python 가계부 B2-1 안정성 설계', summary:'JSONL 저장소, atomic replace, 공통 예외 처리와 import 중복 검증을 구현해 작은 서비스의 데이터 안정성을 점검했다.', tags:['Python','검증','파일 저장'], context:'품질·도구화'},
+      {id:'ev-b32', title:'AI 커밋·PR 도구 B3-2 오류 검증', summary:'diff 인코딩, API 재시도 2회, safe mode와 입력 검증을 분리해 자동화 도구의 실패 경로를 다뤘다.', tags:['오류 검증','재시도','Safe Mode','diff'], context:'테스트·개발 도구'}
+    ];
+    const defaultLearning = [
+      {id:'learn-can', title:'CAN / CAN FD', detail:'전장·BMS·모션 공고 반복 요구. 프레임 구조와 STM32 HAL 실습', level:'높음', progress:25},
+      {id:'learn-zephyr', title:'Zephyr RTOS', detail:'DeviceTree, west, thread·queue·logging을 작은 보드 예제로 실습', level:'중간', progress:10},
+      {id:'learn-yocto', title:'Yocto / Embedded Linux', detail:'이미지 빌드 구조와 cross compile, systemd 서비스 연결', level:'중간', progress:15},
+      {id:'learn-safety', title:'AUTOSAR·기능안전 기초', detail:'차량 SW 프로세스, MISRA-C, 요구사항·테스트 추적성', level:'중간', progress:8},
+      {id:'learn-bms', title:'BMS 도메인', detail:'SOC/SOH, 셀 밸런싱, 보호 시퀀스와 진단 흐름', level:'높음', progress:20}
+    ];
+    const defaultChecks = [
+      '1분 자기소개: STM32 모터 제어 경험을 직무와 연결하기',
+      'PWM·Encoder·PID를 왜 함께 사용했는지 설명하기',
+      'PID 튜닝 시 발생한 문제와 조정 기준 말하기',
+      'UART 프레임 파서에서 버퍼 오버런을 어떻게 방지할지',
+      'FreeRTOS task/queue/mutex를 어떤 기준으로 나눌지',
+      'C/Linux/TCP-IP 프로젝트가 임베디드 SW에 주는 강점',
+      '하드웨어 접촉불량·누전 문제를 어떻게 예방했는지',
+      '입사 후 CAN·기능안전·Embedded Linux를 어떻게 보완할지'
+    ];
+    const defaultCompanies = [
+      {id:'pastek', name:'파스텍', type:'모션제어기·모터드라이버', domain:'산업 자동화 / 모션제어', fit:92, expand:'높음', jobs:'1건', note:''},
+      {id:'kntc', name:'케이티앤씨', type:'보안·드론 카메라 제어', domain:'전장 / 영상 장비', fit:82, expand:'중간', jobs:'1건', note:''},
+      {id:'intech', name:'인텍에프에이', type:'전력전자·ESS', domain:'산업 자동화 / 에너지', fit:84, expand:'높음', jobs:'1건', note:''},
+      {id:'pmgrow', name:'피엠그로우', type:'BMS·배터리 SW', domain:'BMS / 전장', fit:79, expand:'높음', jobs:'1건', note:''},
+      {id:'ccode', name:'씨코드', type:'Automotive Embedded SW', domain:'전장 / 차량 SW', fit:76, expand:'높음', jobs:'1건', note:''}
+    ];
+    function freshState(){ return {jobs:structuredClone(defaultJobs), evidence:structuredClone(defaultEvidence), learning:structuredClone(defaultLearning), companies:structuredClone(defaultCompanies), checks:defaultChecks.map((text,i)=>({id:'check-'+i,text,done:i<2})), notes:{}, selectedInterview:'씨코드', selectedEvidenceJob:'job-pastek', deadlineOnly:false, compareCompanies:['pastek','ccode']}; }
+    let state = loadState();
+    function loadState(){ try { const raw=localStorage.getItem(STORAGE_KEY); return raw ? {...freshState(), ...JSON.parse(raw)} : freshState(); } catch(e){ return freshState(); } }
+    function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function esc(value){ return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+    function initials(name){ return name.slice(0,2); }
+    function daysUntil(date){ return Math.ceil((new Date(date+'T00:00:00')-today)/86400000); }
+    function deadlineText(date){ const d=daysUntil(date); return d<0?'마감됨':d===0?'오늘 마감':`D-${d}`; }
+    function scoreJob(job){ const tags=job.skills.map(x=>x.toLowerCase()); let matched=0; skills.forEach(s=>{ if(tags.some(t=>t.includes(s.toLowerCase()) || s.toLowerCase().includes(t))) matched++; }); const skillScore=Math.round((matched/skills.length)*55); const domainScore=['모션제어','전장','BMS','산업 자동화'].includes(job.domain)?18:12; const roleScore=job.role.toLowerCase().includes('펌웨어')||job.role.toLowerCase().includes('embedded')?13:8; const gapPenalty=(job.gaps||'').split(',').filter(Boolean).length*2; return Math.max(45, Math.min(98, 20+skillScore+domainScore+roleScore-gapPenalty)); }
+    function priorityRank(p){ return ({'A+':4,'A':3,'A-':2,'B+':1,'B':0}[p]??0); }
+    function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(window.__toast); window.__toast=setTimeout(()=>el.classList.remove('show'),2200); }
+    function jobById(id){ return state.jobs.find(j=>j.id===id); }
+    function renderMetrics(){ const tracked=state.jobs.filter(j=>j.status!=='마감').length; const saved=state.jobs.filter(j=>j.selected).length; const closing=state.jobs.filter(j=>j.status!=='지원완료'&&j.status!=='마감'&&daysUntil(j.deadline)<=7&&daysUntil(j.deadline)>=0).length; const avg=Math.round(state.jobs.reduce((a,j)=>a+scoreJob(j),0)/state.jobs.length); document.getElementById('metrics').innerHTML=[['추적 중인 공고',tracked,'전체 파이프라인'],['저장한 공고',saved,'관심·지원예정 포함'],['7일 내 마감',closing,'우선 대응 필요'],['평균 적합도',avg+'%','내 경험 기준 자동 계산']].map(x=>`<div class="metric"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join(''); document.getElementById('focus-count').textContent=closing; }
+    function renderDashboard(){ renderMetrics(); const ordered=[...state.jobs].sort((a,b)=>scoreJob(b)-scoreJob(a)||daysUntil(a.deadline)-daysUntil(b.deadline)).slice(0,4); document.getElementById('priority-list').innerHTML=ordered.map(j=>`<div class="mini-item"><div class="company-mark">${initials(j.company)}</div><div><strong>${esc(j.company)}</strong><span>${esc(j.role)}</span></div><div class="mini-right"><div class="score">${scoreJob(j)}%</div><div class="deadline ${daysUntil(j.deadline)<=7?'hot':''}">${deadlineText(j.deadline)}</div></div></div>`).join(''); const closing=state.jobs.filter(j=>j.status!=='지원완료'&&j.status!=='마감'&&daysUntil(j.deadline)<=7&&daysUntil(j.deadline)>=0).sort((a,b)=>daysUntil(a.deadline)-daysUntil(b.deadline)); document.getElementById('deadline-list').innerHTML=closing.length?closing.map(j=>`<div class="mini-item"><div class="company-mark">${initials(j.company)}</div><div><strong>${esc(j.company)}</strong><span>${esc(j.role)}</span></div><div class="mini-right"><div class="score">${j.priority}</div><div class="deadline hot">${deadlineText(j.deadline)}</div></div></div>`).join(''):'<div class="empty">현재 마감 임박 공고가 없습니다.</div>'; document.getElementById('evidence-mini').innerHTML=state.evidence.slice(0,3).map(e=>`<div class="mini-item"><div class="company-mark">◌</div><div><strong>${esc(e.title)}</strong><span>${esc(e.context)}</span></div><div class="mini-right"><div class="score">${e.tags.length}</div><div class="deadline">tags</div></div></div>`).join(''); const usage={}; state.jobs.forEach(j=>j.skills.forEach(s=>{usage[s]=(usage[s]||0)+1;})); const top=[['STM32',usage.STM32||0],['C',state.jobs.filter(j=>j.skills.includes('C')).length],['UART',usage.UART||0],['PWM',usage.PWM||0],['RTOS/Linux',state.jobs.filter(j=>j.skills.includes('FreeRTOS')||j.skills.includes('Embedded Linux')||j.skills.includes('Zephyr')).length]]; const max=Math.max(...top.map(x=>x[1]),1); document.getElementById('skill-bars').innerHTML=top.map(x=>`<div class="bar-row"><label>${x[0]}</label><div class="bar"><span style="width:${Math.round(x[1]/max*100)}%"></span></div><b>${x[1]}</b></div>`).join(''); }
+    function renderJobs(){ const q=(document.getElementById('job-search')?.value||document.getElementById('global-search')?.value||'').toLowerCase().trim(); const status=document.getElementById('status-filter')?.value||'all'; const domain=document.getElementById('domain-filter')?.value||'all'; const sort=document.getElementById('sort-filter')?.value||'fit'; let list=state.jobs.filter(j=>{ const hay=[j.company,j.role,j.location,j.domain,...j.skills].join(' ').toLowerCase(); return (!q||hay.includes(q))&&(status==='all'||j.status===status)&&(domain==='all'||j.domain===domain)&&(!state.deadlineOnly||daysUntil(j.deadline)<=7&&daysUntil(j.deadline)>=0&&j.status!=='마감'); }); list.sort((a,b)=>sort==='deadline'?daysUntil(a.deadline)-daysUntil(b.deadline):sort==='recent'?new Date(b.posted)-new Date(a.posted):sort==='priority'?priorityRank(b.priority)-priorityRank(a.priority):scoreJob(b)-scoreJob(a)); const wrap=document.getElementById('job-list'); wrap.innerHTML=list.length?list.map(jobCard).join(''):'<div class="panel"><div class="empty">조건에 맞는 공고가 없습니다. 필터를 바꾸거나 새 공고를 추가해보세요.</div></div>'; }
+    function jobCard(j){ const sc=scoreJob(j), d=daysUntil(j.deadline); return `<article class="job-card"><div><div class="job-top"><strong>${esc(j.company)}</strong><span class="badge ${j.priority.startsWith('A')?'orange':''}">${j.priority}</span><span class="badge ${j.status==='지원예정'?'cyan':j.status==='마감'?'red':''}">${j.status}</span>${j.selected?'<span class="badge cyan">저장됨</span>':''}</div><div class="job-role">${esc(j.role)}</div><div class="job-meta"><span>⌖ ${esc(j.location)}</span><span>게시 ${esc(j.posted)}${j.updated?' · 갱신 '+esc(j.updated):''}</span><span class="${d<=7&&d>=0?'deadline hot':'deadline'}">마감 ${esc(j.deadline)} · ${deadlineText(j.deadline)}</span></div><div class="tag-row">${j.skills.map(s=>`<span class="tech-tag">${esc(s)}</span>`).join('')}</div><div class="job-summary"><div class="summary-cell"><label>내 경험과 맞는 점</label><p>${esc(j.match)}</p></div><div class="summary-cell"><label>보완이 필요한 기술</label><p>${esc(j.gaps)}</p></div></div></div><aside class="job-side"><div><div class="fit-box"><div class="fit-ring" style="--score:${sc}"><b>${sc}</b></div><div class="fit-copy"><b>경험 기반 적합도</b><span>C·STM32·제어·통신 기준</span></div></div><div class="priority"><span>지원 우선순위</span><b>${j.priority}</b></div></div><select class="status-select" data-status-job="${j.id}"><option ${j.status==='관심'?'selected':''}>관심</option><option ${j.status==='지원예정'?'selected':''}>지원예정</option><option ${j.status==='지원완료'?'selected':''}>지원완료</option><option ${j.status==='보류'?'selected':''}>보류</option><option ${j.status==='마감'?'selected':''}>마감</option></select><div class="job-actions"><button class="small-btn" data-evidence-job="${j.id}">증거 연결</button><button class="small-btn" data-save-job="${j.id}">${j.selected?'저장 해제':'관심 저장'}</button></div></aside></article>`; }
+    function renderCompanies(){ const grid=document.getElementById('company-grid'); grid.innerHTML=state.companies.map(c=>`<article class="company-card ${state.compareCompanies.includes(c.id)?'selected':''}"><header><div><h3>${esc(c.name)}</h3><div class="company-type">${esc(c.type)}</div></div><button class="small-btn compare-check" data-compare-company="${c.id}">${state.compareCompanies.includes(c.id)?'비교 중':'비교 선택'}</button></header><p>${esc(c.domain)} · ${'직무 확장성·기술 스택 기준으로 비교'}</p><div class="company-stats"><div class="company-stat"><span>내 적합도</span><b class="score">${c.fit}%</b></div><div class="company-stat"><span>확장성</span><b>${c.expand}</b></div><div class="company-stat"><span>검토 공고</span><b>${c.jobs}</b></div><div class="company-stat"><span>분야</span><b>${c.domain.split(' / ')[0]}</b></div></div><textarea class="company-note" data-company-note="${c.id}" placeholder="비교 메모">${esc(c.note)}</textarea></article>`).join(''); const selected=state.companies.filter(c=>state.compareCompanies.includes(c.id)); document.getElementById('company-compare-table').innerHTML=selected.length?selected.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.type)}</td><td>${esc(c.domain)}</td><td><span class="score">${c.fit}%</span></td><td>${esc(c.expand)}</td><td>${'검토 중'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">비교할 기업을 선택하세요.</td></tr>'; }
+    function renderEvidence(){ document.getElementById('evidence-count').textContent=state.evidence.length+' cards'; document.getElementById('evidence-list').innerHTML=state.evidence.map(e=>`<article class="evidence-item"><header><h3>${esc(e.title)}</h3><span class="badge">${esc(e.context)}</span></header><p>${esc(e.summary)}</p><div class="tag-row">${e.tags.map(t=>`<span class="tech-tag">${esc(t)}</span>`).join('')}</div><span class="evidence-link">공고별 연결 가능</span></article>`).join(''); const select=document.getElementById('evidence-job-select'); select.innerHTML=state.jobs.map(j=>`<option value="${j.id}" ${j.id===state.selectedEvidenceJob?'selected':''}>${esc(j.company)} · ${esc(j.role)}</option>`).join(''); renderReuseBoard(); }
+    function renderReuseBoard(){ const job=jobById(state.selectedEvidenceJob)||state.jobs[0]; if(!job)return; const matched=state.evidence.filter(e=>e.tags.some(t=>job.skills.some(s=>s.toLowerCase().includes(t.toLowerCase())||t.toLowerCase().includes(s.toLowerCase())))); document.getElementById('reuse-board').innerHTML=`<div class="notice" style="margin-bottom:12px"><div class="notice-icon">◌</div><div><strong>${esc(job.company)}에 연결할 근거</strong><p>${esc(job.match)}</p></div></div><div class="evidence-list">${matched.map(e=>`<div class="evidence-item"><header><h3>${esc(e.title)}</h3><span class="badge cyan">MATCH</span></header><p>${esc(e.summary)}</p></div>`).join('')||'<div class="empty">기술 태그가 맞는 증거가 없습니다. 경험 카드를 추가해보세요.</div>'}</div>`; }
+    function renderLearning(){ document.getElementById('learning-list').innerHTML=state.learning.map(l=>`<div class="learning-row"><div><strong>${esc(l.title)}</strong><span>${esc(l.detail)}</span></div><div><div class="level">우선도 ${esc(l.level)}</div><div class="progress"><span style="width:${l.progress}%"></span></div></div><b class="muted">${l.progress}%</b></div>`).join(''); document.getElementById('project-plan').innerHTML=`<div class="notice" style="margin-bottom:12px"><div class="notice-icon">⌁</div><div><strong>UART 프레임 파서·링버퍼·단위 테스트</strong><p>통신 역량을 설명할 수 있는 별도 보완 프로젝트입니다.</p></div></div>${[['설계','프레임 헤더·길이·CRC 상태 머신 정의',true],['구현','고정 크기 링버퍼와 overflow 정책 구현',true],['검증','정상·분할 수신·손상 프레임 테스트 작성',false],['정리','README에 실패 경로와 측정 결과 기록',false]].map(x=>`<div class="check-item ${x[2]?'done':''}"><input type="checkbox" ${x[2]?'checked':''} data-project-check><label>${x[0]} · ${x[1]}</label></div>`).join('')}`; }
+    function renderInterview(){ const select=document.getElementById('interview-company-select'); select.innerHTML=state.companies.map(c=>`<option ${c.name===state.selectedInterview?'selected':''}>${esc(c.name)}</option>`).join(''); document.getElementById('interview-note-title').textContent=state.selectedInterview+' 면접 메모'; document.getElementById('interview-note').value=state.notes[state.selectedInterview]||''; const list=document.getElementById('check-list'); list.innerHTML=state.checks.map(c=>`<div class="check-item ${c.done?'done':''}"><input type="checkbox" data-check="${c.id}" ${c.done?'checked':''}><label>${esc(c.text)}</label></div>`).join(''); const done=state.checks.filter(c=>c.done).length; document.getElementById('check-progress').textContent=`${done} / ${state.checks.length}`; }
+    function renderAll(){ renderDashboard(); renderJobs(); renderCompanies(); renderEvidence(); renderLearning(); renderInterview(); }
+    function showPage(page){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page)); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page)); const titles={overview:['오늘의 지원 전략','적합도가 높은 공고부터 확인하고, 프로젝트 증거를 바로 연결하세요.'],opportunities:['채용 공고','필터·정렬·검색으로 지원 우선순위를 관리합니다.'],companies:['기업 비교','기존에 검토한 기업을 별도로 비교하고 재지원 판단을 기록합니다.'],evidence:['경험·증거 라이브러리','공고에 맞는 프로젝트 근거를 재활용합니다.'],learning:['학습 랩','부족 기술과 보완 프로젝트의 진행 상태를 추적합니다.'],interview:['면접 준비','예상 질문과 회사별 메모를 지원 전후로 이어갑니다.']}; document.getElementById('page-title').textContent=titles[page][0]; document.getElementById('page-subtitle').textContent=titles[page][1]; window.scrollTo({top:0,behavior:'smooth'}); }
+    function openModal(id){ document.getElementById(id).classList.add('open'); }
+    function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+    document.addEventListener('click', e=>{ const nav=e.target.closest('.nav-btn'); if(nav)showPage(nav.dataset.page); const go=e.target.closest('[data-go]'); if(go)showPage(go.dataset.go); const close=e.target.closest('[data-close]'); if(close)closeModal(close.dataset.close); if(e.target.classList.contains('modal-backdrop'))e.target.classList.remove('open'); const save=e.target.closest('[data-save-job]'); if(save){const j=jobById(save.dataset.saveJob);j.selected=!j.selected;saveState();renderAll();toast(j.selected?'공고를 저장했습니다.':'저장을 해제했습니다.');} const ev=e.target.closest('[data-evidence-job]'); if(ev){state.selectedEvidenceJob=ev.dataset.evidenceJob;saveState();showPage('evidence');renderEvidence();} const cmp=e.target.closest('[data-compare-company]'); if(cmp){ const id=cmp.dataset.compareCompany; if(state.compareCompanies.includes(id))state.compareCompanies=state.compareCompanies.filter(x=>x!==id); else if(state.compareCompanies.length<3)state.compareCompanies.push(id); else return toast('비교 기업은 최대 3개까지 선택할 수 있습니다.'); saveState();renderCompanies(); } });
+    document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+    document.getElementById('add-job').onclick=()=>openModal('job-modal'); document.getElementById('add-job-2').onclick=()=>openModal('job-modal'); document.getElementById('open-evidence-modal').onclick=()=>openModal('evidence-modal'); document.getElementById('toggle-deadline').onclick=()=>{state.deadlineOnly=!state.deadlineOnly;document.getElementById('toggle-deadline').textContent=state.deadlineOnly?'전체 공고 보기':'마감 임박만';renderJobs();}; document.getElementById('clear-company-compare').onclick=()=>{state.compareCompanies=[];saveState();renderCompanies();};
+    ['global-search','job-search','status-filter','domain-filter','sort-filter'].forEach(id=>document.getElementById(id)?.addEventListener('input',()=>{ if(id==='global-search')document.getElementById('job-search').value=document.getElementById(id).value; renderJobs(); }));
+    document.getElementById('evidence-job-select').addEventListener('change',e=>{state.selectedEvidenceJob=e.target.value;saveState();renderReuseBoard();});
+    document.getElementById('interview-company-select').addEventListener('change',e=>{state.selectedInterview=e.target.value;saveState();renderInterview();});
+    document.getElementById('interview-note').addEventListener('input',e=>{state.notes[state.selectedInterview]=e.target.value;saveState();}); document.getElementById('save-interview-note').onclick=()=>{saveState();toast('면접 메모를 저장했습니다.');};
+    document.addEventListener('change',e=>{ const status=e.target.closest('[data-status-job]'); if(status){jobById(status.dataset.statusJob).status=status.value;saveState();renderAll();toast('공고 상태를 변경했습니다.');} const check=e.target.closest('[data-check]'); if(check){const c=state.checks.find(x=>x.id===check.dataset.check);c.done=check.checked;saveState();renderInterview();} const note=e.target.closest('[data-company-note]'); if(note){const c=state.companies.find(x=>x.id===note.dataset.companyNote);c.note=note.value;saveState();} });
+    document.getElementById('job-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);const j={id:'job-'+Date.now(),company:f.get('company'),role:f.get('role'),location:f.get('location')||'미입력',domain:f.get('domain'),posted:f.get('posted')||'2026-11-30',updated:'2026-11-30',deadline:f.get('deadline')||'2026-12-31',skills:String(f.get('skills')||'C, STM32').split(',').map(x=>x.trim()).filter(Boolean),duties:f.get('duties')||'주요 업무를 추가로 기록하세요.',match:f.get('match')||'내 프로젝트 경험과 연결할 근거를 추가로 기록하세요.',gaps:f.get('gaps')||'요구 기술을 분석해 보완 목록을 작성하세요.',status:'관심',priority:'B',selected:true};state.jobs.unshift(j);saveState();closeModal('job-modal');e.target.reset();showPage('opportunities');renderAll();toast('새 공고를 저장했습니다.');});
+    document.getElementById('evidence-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);state.evidence.unshift({id:'ev-'+Date.now(),title:f.get('title'),summary:f.get('summary'),tags:String(f.get('tags')||'').split(',').map(x=>x.trim()).filter(Boolean),context:f.get('context')||'공통'});saveState();closeModal('evidence-modal');e.target.reset();renderEvidence();toast('경험 증거 카드를 추가했습니다.');});
+    document.getElementById('add-learning').onclick=()=>{const title=prompt('학습할 기술 이름을 입력하세요.');if(title){state.learning.push({id:'learn-'+Date.now(),title,detail:'학습 목표와 실습 범위를 정리하세요.',level:'중간',progress:0});saveState();renderLearning();toast('학습 항목을 추가했습니다.');}};
+    document.getElementById('reset-demo').onclick=()=>{if(confirm('샘플 데이터로 복원할까요? 현재 브라우저에 저장된 변경사항이 지워집니다.')){state=freshState();saveState();renderAll();toast('샘플 데이터를 복원했습니다.');}};
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();document.getElementById('global-search').focus();}});
+    renderAll();
+  </script>
+</body>
+</html>
